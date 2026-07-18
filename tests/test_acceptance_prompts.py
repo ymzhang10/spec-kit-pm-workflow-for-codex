@@ -57,6 +57,9 @@ TASK10_PATHS = {
     "tests/test_distribution_install.py",
     *{f"docs/verification/evidence/{name}" for name in EVIDENCE_FILES.values()},
 }
+POST_VERIFICATION_MAINTENANCE_PATHS = {
+    "docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md",
+}
 EXPECTED_RESULTS = {
     "Major fresh Mode B": ("Mode B substantial", "done / native / bootstrap"),
     "Small Mode B": ("Mode B compact", "not-invoked"),
@@ -480,7 +483,39 @@ class AcceptancePromptContractTests(unittest.TestCase):
         )
         self.assertEqual(changed_check.returncode, 0, changed_check.stderr)
         changed_paths = set(changed_check.stdout.splitlines())
-        self.assertTrue(changed_paths <= TASK10_PATHS, sorted(changed_paths - TASK10_PATHS))
+        allowed_paths = TASK10_PATHS | POST_VERIFICATION_MAINTENANCE_PATHS
+        self.assertTrue(changed_paths <= allowed_paths, sorted(changed_paths - allowed_paths))
+        rev_list = subprocess.run(
+            [
+                "git", "--no-replace-objects", "rev-list", "--reverse",
+                f"{source_commit}..HEAD",
+            ],
+            cwd=ROOT,
+            env=git_environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rev_list.returncode, 0, rev_list.stderr)
+        for commit in rev_list.stdout.splitlines():
+            commit_diff = subprocess.run(
+                [
+                    "git", "--no-replace-objects", "diff-tree", "--no-commit-id",
+                    "--name-only", "-r", "--diff-filter=ACMRTUXB", commit,
+                ],
+                cwd=ROOT,
+                env=git_environment,
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(commit_diff.returncode, 0, commit_diff.stderr)
+            commit_paths = set(commit_diff.stdout.splitlines())
+            if commit_paths & POST_VERIFICATION_MAINTENANCE_PATHS:
+                self.assertTrue(
+                    commit_paths <= POST_VERIFICATION_MAINTENANCE_PATHS,
+                    {commit: sorted(commit_paths)},
+                )
         for case in CASES:
             matches = [line for line in lines if line.startswith(f"| {case} |")]
             self.assertEqual(len(matches), 1, case)
