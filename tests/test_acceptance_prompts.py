@@ -59,6 +59,7 @@ TASK10_PATHS = {
 }
 POST_VERIFICATION_MAINTENANCE_PATHS = {
     "docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md",
+    "tests/test_distribution_contract.py",
 }
 EXPECTED_RESULTS = {
     "Major fresh Mode B": ("Mode B substantial", "done / native / bootstrap"),
