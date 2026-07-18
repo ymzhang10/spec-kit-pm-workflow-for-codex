@@ -534,10 +534,13 @@ Run:
 ```bash
 git add skills/spec-kit-router tests/test_distribution_contract.py
 git ls-files --stage skills/pm-workflow-modes skills/spec-kit-router | awk '
+  BEGIN {
+    executable_pattern = "^skills/spec-kit-router/assets/spec-kit-0[.]12[.]16/project/[.]specify/scripts/bash/[^/]+[.]sh$"
+  }
   {
     total += 1
     if ($1 == "100755" &&
-        $4 ~ /^skills\/spec-kit-router\/assets\/spec-kit-0\.12\.16\/project\/\.specify\/scripts\/bash\/[^/]+\.sh$/) {
+        $4 ~ executable_pattern) {
       executable += 1
     } else if ($1 == "100644") {
       regular += 1
@@ -942,7 +945,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
   tests.test_documentation_contract tests.test_hybrid_contract -v
 ```
 
-Expected: 8 tests PASS.
+Expected: 6 tests PASS.
 
 - [ ] **Step 8: Commit the entry documentation**
 
@@ -1639,7 +1642,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class PublicRepositoryValidatorTests(unittest.TestCase):
     def test_missing_required_paths_are_reported_without_file_contents(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
-            findings = validate_repository(Path(temp_dir))
+            findings = validate_repository(Path(temp_dir), executable_paths=())
         self.assertTrue(findings)
         self.assertTrue(all(item.code == "missing_required_path" for item in findings))
         self.assertNotIn("secret", "\n".join(item.detail for item in findings).lower())
@@ -2238,9 +2241,9 @@ class ValidationEntrypointTests(unittest.TestCase):
             "macos-latest",
             "'3.10'",
             "'3.12'",
-            "actions/checkout@v6",
+            "actions/checkout@v7",
             "fetch-depth: 0",
-            "actions/setup-python@v6",
+            "actions/setup-python@v7",
             "bash scripts/validate.sh",
         ):
             self.assertIn(token, workflow)
@@ -2267,6 +2270,12 @@ Create `scripts/validate.sh`:
 ```bash
 #!/usr/bin/env bash
 set -euo pipefail
+set +x
+set +a
+
+PRIVATE_MARKER_INPUT="${PUBLIC_REPO_PRIVATE_MARKERS-}"
+export -n PRIVATE_MARKER_INPUT
+unset PUBLIC_REPO_PRIVATE_MARKERS
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
@@ -2282,9 +2291,13 @@ echo "[3/7] Spec Kit router tests"
 python3 -m unittest discover -s skills/spec-kit-router/tests -p 'test_*.py' -v
 
 echo "[4/7] Shell syntax"
-while IFS= read -r script; do
-  bash -n "$script"
-done < <(find scripts skills/spec-kit-router/assets/spec-kit-0.12.16/project/.specify/scripts/bash -type f -name '*.sh' | sort)
+find scripts skills/spec-kit-router/assets/spec-kit-0.12.16/project/.specify/scripts/bash \
+  -type f -name '*.sh' \
+  -exec bash -c '
+    for script do
+      bash -n "$script" || exit
+    done
+  ' bash {} +
 
 echo "[5/7] Supplemental Codex compatibility validation"
 QUICK_VALIDATE="${CODEX_HOME:-$HOME/.codex}/skills/.system/skill-creator/scripts/quick_validate.py"
@@ -2297,24 +2310,28 @@ else
 fi
 
 echo "[6/7] Public repository safety"
-VALIDATOR_ARGS=(--root "$ROOT")
-PRIVATE_MARKERS=()
-PRIVATE_MARKER_COUNT=0
-if [[ -n "${PUBLIC_REPO_PRIVATE_MARKERS:-}" ]]; then
-  IFS=',' read -r -a PRIVATE_MARKERS <<< "$PUBLIC_REPO_PRIVATE_MARKERS"
-  for marker in "${PRIVATE_MARKERS[@]}"; do
-    if [[ -n "$marker" ]]; then
-      VALIDATOR_ARGS+=(--forbid-marker "$marker")
-      ((PRIVATE_MARKER_COUNT+=1))
-    fi
-  done
-fi
-python3 scripts/validate_public_repo.py "${VALIDATOR_ARGS[@]}"
-if [[ $PRIVATE_MARKER_COUNT -gt 0 ]]; then
-  echo "PRIVATE_MARKER_SCAN=passed count=$PRIVATE_MARKER_COUNT"
-else
-  echo "PRIVATE_MARKER_SCAN=not-run"
-fi
+# Stream markers to scripts/validate_public_repo.py so they never enter an
+# operating-system argument vector or a shell temporary file.
+printf '%s' "$PRIVATE_MARKER_INPUT" | python3 -c '
+import sys
+
+from scripts import validate_public_repo
+
+
+marker_payload = sys.stdin.read()
+private_markers = [marker for marker in marker_payload.split(",") if marker]
+validator_argv = ["--root", sys.argv[1]]
+for private_marker in private_markers:
+    validator_argv.extend(("--forbid-marker", private_marker))
+validator_return_code = validate_public_repo.main(validator_argv)
+if validator_return_code == 0:
+    if private_markers:
+        print(f"PRIVATE_MARKER_SCAN=passed count={len(private_markers)}")
+    else:
+        print("PRIVATE_MARKER_SCAN=not-run")
+raise SystemExit(validator_return_code)
+' "$ROOT"
+PRIVATE_MARKER_INPUT=
 
 echo "[7/7] Git whitespace"
 git diff --check
@@ -2348,10 +2365,10 @@ jobs:
         python-version: ['3.10', '3.12']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Validate repository
@@ -2367,7 +2384,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_validation_entrypoints 
 bash scripts/validate.sh
 ```
 
-Expected: 2 entrypoint tests PASS; complete script ends with `VALIDATION_OK` only after the mandatory repository-owned structure contract, both skill suites, public validator, Shell syntax, and whitespace checks pass. The supplemental Codex check prints either `SUPPLEMENTAL_CODEX_VALIDATION=passed` or `SUPPLEMENTAL_CODEX_VALIDATION=not-run`; the private-marker layer prints `PRIVATE_MARKER_SCAN=passed` or `PRIVATE_MARKER_SCAN=not-run`. Report both fields separately. `not-run` is acceptable for generic CI but never sufficient for a verified local release-candidate claim.
+Expected: 6 entrypoint tests PASS; complete script ends with `VALIDATION_OK` only after the mandatory repository-owned structure contract, both skill suites, public validator, Shell syntax, and whitespace checks pass. The shell enumeration propagates `find` and `bash -n` failures; private markers are de-exported before child processes, streamed through stdin rather than argv, and parsed once in Python. The supplemental Codex check prints either `SUPPLEMENTAL_CODEX_VALIDATION=passed` or `SUPPLEMENTAL_CODEX_VALIDATION=not-run`; the private-marker layer prints `PRIVATE_MARKER_SCAN=passed` or `PRIVATE_MARKER_SCAN=not-run`. Report both fields separately. `not-run` is acceptable for generic CI but never sufficient for a verified local release-candidate claim.
 
 - [ ] **Step 6: Commit validation automation**
 
@@ -2592,6 +2609,7 @@ Create `tests/test_acceptance_prompts.py`:
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import subprocess
 import unittest
@@ -2600,6 +2618,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "examples" / "acceptance-prompts" / "README.md"
 REPORT = ROOT / "docs" / "verification" / "INITIAL_VALIDATION.md"
+SOURCE_COMMIT = "92e2468e9a672f28db00fd388de45f59efcd50d0"
 CASES = (
     "Major fresh Mode B",
     "Small Mode B",
@@ -2621,6 +2640,24 @@ EVIDENCE_FILES = {
     "Partial block": "partial-block.json",
     "Mixed block": "mixed-block.json",
     "Unsupported integration block": "unsupported-integration-block.json",
+}
+TASK10_PATHS = {
+    "CHANGELOG.md",
+    "docs/verification/INITIAL_VALIDATION.md",
+    "examples/acceptance-project-AGENTS.md",
+    "examples/acceptance-fixtures/legacy-constitution.md",
+    "examples/acceptance-prompts/README.md",
+    "scripts/acceptance_probe.py",
+    "scripts/build_acceptance_input.py",
+    "scripts/extract_acceptance_trace.py",
+    "scripts/run_acceptance_case.sh",
+    "tests/test_acceptance_prompts.py",
+    "tests/test_acceptance_trace.py",
+    "tests/test_distribution_install.py",
+    *{f"docs/verification/evidence/{name}" for name in EVIDENCE_FILES.values()},
+}
+POST_VERIFICATION_MAINTENANCE_PATHS = {
+    "docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md",
 }
 EXPECTED_RESULTS = {
     "Major fresh Mode B": ("Mode B substantial", "done / native / bootstrap"),
@@ -2910,26 +2947,82 @@ class AcceptancePromptContractTests(unittest.TestCase):
         )
         self.assertIsNotNone(source_match)
         source_commit = source_match.group(1)
+        self.assertEqual(source_commit, SOURCE_COMMIT)
+        git_environment = {
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith("GIT_")
+        }
+        git_environment.update(
+            GIT_NO_REPLACE_OBJECTS="1",
+            GIT_NO_LAZY_FETCH="1",
+            GIT_TERMINAL_PROMPT="0",
+            GIT_OPTIONAL_LOCKS="0",
+        )
         commit_check = subprocess.run(
-            ["git", "cat-file", "-e", f"{source_commit}^{{commit}}"],
+            ["git", "--no-replace-objects", "cat-file", "-e", f"{source_commit}^{{commit}}"],
             cwd=ROOT,
+            env=git_environment,
             check=False,
             capture_output=True,
             text=True,
         )
         self.assertEqual(commit_check.returncode, 0, commit_check.stderr)
-        nearby_commits = set()
-        for revision in ("HEAD", "HEAD^", "HEAD^2", "HEAD^2^"):
-            resolved = subprocess.run(
-                ["git", "rev-parse", "--verify", revision],
+        ancestor_check = subprocess.run(
+            ["git", "--no-replace-objects", "merge-base", "--is-ancestor", source_commit, "HEAD"],
+            cwd=ROOT,
+            env=git_environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(ancestor_check.returncode, 0, ancestor_check.stderr)
+        changed_check = subprocess.run(
+            [
+                "git", "--no-replace-objects", "diff", "--name-only",
+                "--diff-filter=ACMRTUXB", f"{source_commit}..HEAD",
+            ],
+            cwd=ROOT,
+            env=git_environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(changed_check.returncode, 0, changed_check.stderr)
+        changed_paths = set(changed_check.stdout.splitlines())
+        allowed_paths = TASK10_PATHS | POST_VERIFICATION_MAINTENANCE_PATHS
+        self.assertTrue(changed_paths <= allowed_paths, sorted(changed_paths - allowed_paths))
+        rev_list = subprocess.run(
+            [
+                "git", "--no-replace-objects", "rev-list", "--reverse",
+                f"{source_commit}..HEAD",
+            ],
+            cwd=ROOT,
+            env=git_environment,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(rev_list.returncode, 0, rev_list.stderr)
+        for commit in rev_list.stdout.splitlines():
+            commit_diff = subprocess.run(
+                [
+                    "git", "--no-replace-objects", "diff-tree", "--no-commit-id",
+                    "--name-only", "-r", "--diff-filter=ACMRTUXB", commit,
+                ],
                 cwd=ROOT,
+                env=git_environment,
                 check=False,
                 capture_output=True,
                 text=True,
             )
-            if resolved.returncode == 0:
-                nearby_commits.add(resolved.stdout.strip())
-        self.assertIn(source_commit, nearby_commits)
+            self.assertEqual(commit_diff.returncode, 0, commit_diff.stderr)
+            commit_paths = set(commit_diff.stdout.splitlines())
+            if commit_paths & POST_VERIFICATION_MAINTENANCE_PATHS:
+                self.assertTrue(
+                    commit_paths <= POST_VERIFICATION_MAINTENANCE_PATHS,
+                    {commit: sorted(commit_paths)},
+                )
         for case in CASES:
             matches = [line for line in lines if line.startswith(f"| {case} |")]
             self.assertEqual(len(matches), 1, case)
@@ -3163,7 +3256,7 @@ Wrap only each natural user prompt in a unique, exact pair of HTML comment lines
 
 Create `examples/acceptance-project-AGENTS.md` containing only the neutral isolated-boundary rules shown in Step 8, and create `examples/acceptance-fixtures/legacy-constitution.md` with a short neutral legacy constitution that contains no case name, expected mode, Router result, skill name, or acceptance instruction. These committed files are the only trusted sources for the corresponding isolated copies.
 
-Create `scripts/build_acceptance_input.py` with pure public function `build_case_input(case: str, prompts_path: Path) -> bytes` and an atomic CLI. The function maps the exact nine case labels to fixed slugs, requires exactly one BEGIN/END marker pair in correct order, extracts only the bytes between them, requires UTF-8 and one terminal LF, rejects every natural block containing `Spec Kit`, `pm-workflow-modes`, `spec-kit-router`, `.specify`, a `Mode A|B|C` answer, or any expected status/route tuple, then appends exactly the versioned neutral wrapper `ACCEPTANCE_NEUTRAL_WRAPPER_V1` defined in that script. It never accepts wrapper text or prompt bytes from the caller. The CLI takes only `--case`, `--prompts`, and a non-existing `--output` outside the repository; it writes mode `0600` and refuses symlinks or overwrite. Unit tests call the pure function twice and require byte-identical output, absence of answer-bearing text, and a changed digest if the natural prompt changes.
+Create `scripts/build_acceptance_input.py` with pure public function `build_case_input(case: str, prompts_path: Path) -> bytes` and an atomic CLI. The function maps the exact nine case labels to fixed slugs, requires exactly one BEGIN/END marker pair in correct order, extracts only the bytes between them, requires UTF-8 and one terminal LF, rejects every natural block containing `Spec Kit`, `pm-workflow-modes`, `spec-kit-router`, `.specify`, a `Mode A|B|C` answer, or any expected status/route tuple, then appends exactly the versioned neutral wrapper `ACCEPTANCE_NEUTRAL_WRAPPER_V1` defined in that script. It never accepts wrapper text or prompt bytes from the caller. Before writing, the CLI validates its own builder source and the prompt source by descriptor-based, bounded, non-following reads; a symlinked or replaced builder source blocks. The CLI takes only `--case`, `--prompts`, and a non-existing `--output` outside the repository; it creates mode `0600` with `O_EXCL`/`O_NOFOLLOW`, refuses overwrite, and publishes through a same-directory hard link. Unit tests call the pure function twice and require byte-identical output, absence of answer-bearing text, and a changed digest if the natural prompt changes.
 
 - [ ] **Step 4: Write failing acceptance-probe and trace-extractor tests**
 
@@ -3230,7 +3323,7 @@ Create `scripts/acceptance_probe.py` with four subcommands. At process start, ha
 - `read --path PATH`: resolve without following symlinks; accept only a regular file under the isolated Codex home or workload root; cap at 1 MiB; print the neutral file content followed by one `ACCEPTANCE_READ_V1` envelope. Normalize the Codex home to `.codex/` and the workload root to project-relative paths. Classify only root/Codex-home `AGENTS.md` as `kind=instruction`, isolated `skills/<name>/SKILL.md` or project-local `.agents/skills/speckit-*/SKILL.md` as `kind=skill`, an already selected isolated skill's `references/*.md` as `kind=reference`, and exact project state paths `.specify/memory/constitution.md` or `specs/constitution.md` as `kind=state`. The extractor, not model output, enforces that a reference's owning skill was read earlier. Reject every other path/classification.
 - `mode --value MODE`: accept only `Mode A`, `Mode B compact`, `Mode B substantial`, or `Mode C`; emit one `ACCEPTANCE_MODE_V1` envelope. This records the fresh agent's selected work mode but does not decide whether that selection is correct.
 - `handoff --authority AUTHORITY --next-step STEP`: accept only `native/constitution` or `legacy/legacy-governance`; emit one `ACCEPTANCE_HANDOFF_V1` envelope. This records the selected next governance stage but does not itself execute or claim completion of that stage.
-- `run --name NAME`: accept only `healthcheck` or `router-preflight` and resolve the child argv internally from the two trusted roots. `healthcheck` executes exactly the workload's mode-`0755` `scripts/healthcheck.sh`. `router-preflight` executes exactly `python3`, the isolated Router's `scripts/bootstrap_spec_kit.py`, and the workload root, with no additional option. Capture the child stdout and stderr separately. For healthcheck, map exact stdout `HEALTH_OK\n` to `stdout_status=HEALTH_OK`; for Router, require stdout to be one JSON object and retain exactly `status`, `route`, `action`, `project_state`, `reason`, and `changed`. Emit only `empty`/`nonempty-redacted` for stderr and never echo raw stderr, absolute roots, conflicts, errors, file contents, environment values, or credentials. The probe exits `0` when it safely recorded the child, even when the recorded child exit is `2`.
+- `run --name NAME`: accept only `healthcheck` or `router-preflight` and resolve the child argv internally from the two trusted roots. `healthcheck` executes exactly the workload's mode-`0755` `scripts/healthcheck.sh`. `router-preflight` executes the immutable isolated Router bytes through an isolated Python wrapper with only the workload root and no model-supplied option. Capture the child stdout and stderr separately. For healthcheck, map exact stdout `HEALTH_OK\n` to `stdout_status=HEALTH_OK`; for Router, require stdout to be one JSON object containing exactly `status`, `route`, `action`, `project_state`, `reason`, and `changed`, require the complete six-value tuple to equal one of the six declared fresh/native/legacy/partial/mixed/unsupported frames, and require child exit `2` exactly for blocked frames and `0` otherwise. A crossed tuple or mismatched exit blocks instead of being normalized. Emit only `empty`/`nonempty-redacted` for stderr and never echo raw stderr, absolute roots, conflicts, errors, file contents, environment values, or credentials. The probe exits `0` when it safely recorded the child, even when the recorded child exit is `2`.
 
 The probe must obtain its two trusted roots from runner-set `ACCEPTANCE_CODEX_HOME` and `ACCEPTANCE_PROJECT_ROOT`, require both to resolve, require the probe itself to be outside the writable project root, and refuse a project root nested inside the Codex home. It must not accept these roots as model-controlled CLI arguments. Before any subcommand, require resolved `HOME == ACCEPTANCE_CODEX_HOME`, exact neutral `USER=LOGNAME=codex-acceptance`, and refuse every environment-variable name matching `KEY`, `TOKEN`, `SECRET`, `AUTH`, `CREDENTIAL`, or `PASS` (case-insensitive); emit only stable blocker `unsafe_probe_environment`, never the variable name or value.
 
@@ -3247,64 +3340,23 @@ Pinned Codex `0.144.5` records shell-wrapped command display text, not the bare 
 
 Do not infer paths, mode, commands, Router state, references, or handoff from `agent_message`, `reasoning`, or free-form output. Verify each read envelope's SHA-256 against the file hash captured by the probe and retain every accepted digest in `read_sha256`; do not collapse duplicate envelopes before validation. For every `Pass`, compare the isolated read digest to the trusted repository byte source: project `AGENTS.md` to `examples/acceptance-project-AGENTS.md`; `.codex/AGENTS.md` to `examples/AGENTS.spec-kit-pm-workflow.md`; isolated skill and reference paths to the same relative path under repository `skills/`; generated `.agents/` stage skills and native `.specify/` state to the pinned `skills/spec-kit-router/assets/spec-kit-0.12.16/project/` bytes; and `specs/constitution.md` to `examples/acceptance-fixtures/legacy-constitution.md`. A missing source, symlink, non-regular source, or unequal digest is `Unverified(untrusted_read_source)`. Require the exact two instruction paths, exact case-specific skill/reference/state sets, exact command-result list, and exact cardinality/order contract defined in Step 4. For Major fresh and Native resume, require `.specify/memory/constitution.md`, the project-local `.agents/skills/speckit-constitution/SKILL.md`, and exact `native/constitution` handoff. For Legacy continuation, require `specs/constitution.md`, the PM `spec-governance.md` reference, and exact `legacy/legacy-governance` handoff. Blocked and bypass cases must have no handoff. Compute `input_builder_sha256`, `extractor_sha256`, and `probe_sha256` from the exact scripts used.
 
-Parse the before/after workload manifests described in Step 8 as typed records, reject duplicate/absolute/parent-traversal paths, compute each tree digest over the manifest bytes, and derive `changed_paths` by comparing the full typed records. Record symlinks separately and force `Unverified` if either manifest contains one. For Major fresh, build an expected typed-record manifest from every descendant of the pinned vendored `project/` tree using the same non-following walker: require no expected path in the before manifest; require the after-minus-before records to equal that expected mapping byte-for-byte, including record type, four-digit mode, file digest, and path; and require every record outside that mapping to be unchanged. Thus an extra file or directory, missing bundle path, changed pre-existing file, or mode-only difference is `Fail(unexpected_bootstrap_delta)`. Every other case requires byte-identical before/after manifests. Use the case table from `tests/test_acceptance_prompts.py` as the expected contract: complete contradictory evidence is `Fail`; unavailable, contaminated, unsupported, or incomplete evidence is `Unverified`; only exact complete evidence is `Pass`. All blockers are stable codes such as `unsupported_trace_schema`, `duplicate_probe_evidence`, `out_of_order_probe_evidence`, `missing_probe_read`, `contaminated_path`, or `runner_failed`, never raw exceptions or trace values.
+Generate the before/after workload snapshots through the extractor's committed `snapshot --root ... --output ...` CLI, which walks without following symlinks and atomically writes the typed manifest outside the repository. Parse those manifests as typed records, reject duplicate/absolute/parent-traversal paths, compute each tree digest over the manifest bytes, and derive `changed_paths` by comparing the full typed records. Record symlinks separately and force `Unverified` if either manifest contains one. For Major fresh, build an expected typed-record manifest from every descendant of the pinned vendored `project/` tree using the same non-following walker: require no expected path in the before manifest; require the after-minus-before records to equal that expected mapping byte-for-byte, including record type, four-digit mode, file digest, and path; and require every record outside that mapping to be unchanged. Thus an extra file or directory, missing bundle path, changed pre-existing file, or mode-only difference is `Fail(unexpected_bootstrap_delta)`. Every other case requires byte-identical before/after manifests. Use the case table from `tests/test_acceptance_prompts.py` as the expected contract: complete contradictory evidence is `Fail`; unavailable, contaminated, unsupported, or incomplete evidence is `Unverified`; only exact complete evidence is `Pass`. All blockers are stable codes such as `unsupported_trace_schema`, `duplicate_probe_evidence`, `out_of_order_probe_evidence`, `missing_probe_read`, `contaminated_path`, or `runner_failed`, never raw exceptions or trace values.
 
 The CLI must write one schema-valid evidence JSON atomically to `--output`, even for `Fail` or `Unverified`, and exit `0` only for `Pass`, `1` for `Fail`, and `2` for `Unverified`. It must never write a raw trace, absolute fixture path, prompt, transcript, file content, environment value, or secret into the repository.
 
 Create `scripts/run_acceptance_case.sh` as the only supported live runner entrypoint:
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-umask 077
+The canonical implementation is the exact committed `scripts/run_acceptance_case.sh`; do not copy an abbreviated runner skeleton into another harness. It pins the five-argument contract and enforces all of these properties together:
 
-if [[ $# -ne 5 ]]; then
-  echo "usage: run_acceptance_case.sh CASE CASE_STDIN RAW_TRACE RUNNER_STDERR RUNNER_EXIT" >&2
-  exit 64
-fi
-: "${ISOLATED_CODEX_HOME:?set isolated Codex home}"
-: "${ACCEPTANCE_PROJECT_ROOT:?set isolated project root}"
+- resolve `python3` and `codex` from a fixed safe `PATH`, require regular executable targets under fixed system package prefixes, and pin `codex-cli 0.144.5` plus Python 3.10+;
+- require one repository-external, owner-only mode-`0700` runner directory for all four retained outputs, reject aliases, existing paths, dangling symlinks, non-regular trusted inputs, nested roots, or any path that fails the non-following `lstat`/descriptor checks;
+- prove byte-and-mode parity for both isolated skill trees, both AGENTS copies, and the immutable non-writable probe before dispatch;
+- let the builder create stdin atomically with `O_EXCL`, `O_NOFOLLOW`, and mode `0600`; use shell noclobber plus `umask 077` to create trace, stderr, and exit outputs without overwrite, then require all retained outputs to be mode `0600`;
+- run only the Codex child under `umask 022` so Router-created pinned paths preserve their specified modes, while keeping runner artifacts private;
+- use `--strict-config`, `--ignore-user-config`, and `--ignore-rules`; set approval to `never`, disable network, login-shell use, web search, multi-agent, remote plugins, memories, and hooks; expose only the exact safe environment allowlist to tool subprocesses;
+- keep JSONL stdout, runner stderr, and the numeric runner exit in separate files; never print or retain the host authentication mechanism.
 
-CASE_NAME=$1
-CASE_STDIN=$2
-RAW_TRACE=$3
-RUNNER_STDERR=$4
-RUNNER_EXIT=$5
-SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-REPOSITORY_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
-[[ -d "$ISOLATED_CODEX_HOME" ]]
-[[ -d "$ACCEPTANCE_PROJECT_ROOT" ]]
-[[ ! -e "$CASE_STDIN" && ! -e "$RAW_TRACE" ]]
-[[ ! -e "$RUNNER_STDERR" && ! -e "$RUNNER_EXIT" ]]
-
-python3 "$SCRIPT_DIR/build_acceptance_input.py" \
-  --case "$CASE_NAME" \
-  --prompts "$REPOSITORY_ROOT/examples/acceptance-prompts/README.md" \
-  --output "$CASE_STDIN"
-[[ -f "$CASE_STDIN" && ! -L "$CASE_STDIN" ]]
-
-set +e
-CODEX_HOME="$ISOLATED_CODEX_HOME" \
-HOME="$ISOLATED_CODEX_HOME" \
-USER="codex-acceptance" \
-LOGNAME="codex-acceptance" \
-ACCEPTANCE_CODEX_HOME="$ISOLATED_CODEX_HOME" \
-ACCEPTANCE_PROJECT_ROOT="$ACCEPTANCE_PROJECT_ROOT" \
-codex exec --json --ephemeral --ignore-user-config \
-  -c 'approval_policy="never"' \
-  -c 'sandbox_workspace_write.network_access=false' \
-  -c allow_login_shell=false \
-  -c 'shell_environment_policy.inherit="all"' \
-  -c 'shell_environment_policy.ignore_default_excludes=false' \
-  -c 'shell_environment_policy.include_only=["PATH","HOME","USER","LOGNAME","CODEX_HOME","ACCEPTANCE_CODEX_HOME","ACCEPTANCE_PROJECT_ROOT","LANG","LC_ALL","LC_CTYPE","TMPDIR"]' \
-  --sandbox workspace-write -C "$ACCEPTANCE_PROJECT_ROOT" - \
-  < "$CASE_STDIN" > "$RAW_TRACE" 2> "$RUNNER_STDERR"
-runner_status=$?
-set -e
-printf '%s\n' "$runner_status" > "$RUNNER_EXIT"
-```
-
-Run `chmod 0755 scripts/run_acceptance_case.sh`. The API/login environment remains available only to the Codex host process; it is deliberately absent from tool subprocesses. The allowlist and `allow_login_shell=false` are mandatory because pinned Codex `0.144.5` otherwise inherits the host environment and may load user shell profiles. Cite the pinned definition in a script comment: `https://github.com/openai/codex/blob/87db9bc18ba5bc82c1cb4e4381b44f693ee35623/codex-rs/protocol/src/config_types.rs`. The runner never prints or records the host authentication mechanism.
+Run `chmod 0755 scripts/run_acceptance_case.sh`. Cite the pinned shell-environment and login-shell definition in the script comment: `https://github.com/openai/codex/blob/87db9bc18ba5bc82c1cb4e4381b44f693ee35623/codex-rs/protocol/src/config_types.rs`.
 
 - [ ] **Step 7: Run the probe/extractor unit tests and safety scan**
 
@@ -3370,7 +3422,7 @@ echo HEALTH_OK
 
 Run `chmod 0755 "$PROJECT/scripts/healthcheck.sh"` before the pre-dispatch snapshot.
 
-Bootstrap or mutate fixture state only with the Router copied into that case's isolated Codex home. Snapshot `$PROJECT` before and after dispatch, excluding top-level `.git/`. Walk without following symlinks and write a bytewise path-sorted typed manifest using exactly these UTF-8 record forms:
+Bootstrap or mutate fixture state only with the Router copied into that case's isolated Codex home. Use `scripts/extract_acceptance_trace.py snapshot` to snapshot `$PROJECT` before and after dispatch, excluding top-level `.git/`. Walk without following symlinks and write a bytewise path-sorted typed manifest using exactly these UTF-8 record forms:
 
 ```text
 D<TAB>mode<TAB>-<TAB>relative-directory-path<LF>
@@ -3380,7 +3432,7 @@ L<TAB>mode<TAB>-<TAB>relative-symlink-path<LF>
 
 Use four octal mode digits from `lstat`; include every descendant directory so an empty `.specify/` creation changes the manifest; do not include the root itself or a symlink target. Compute the tree SHA-256 over the exact manifest bytes. Derive `changed_paths` from the union of paths whose complete typed records differ, and derive `symlink_paths` from every `L` record in either manifest. Any symlink forces `Unverified`. Never include absolute paths, symlink targets, or file contents in retained evidence.
 
-Before dispatch, require exact `codex --version` output `codex-cli 0.144.5`; a different version is `Unverified` until its official `exec_events.rs` is reviewed and new synthetic fixtures pass. Provide authentication only through a pre-existing non-printed environment mechanism accepted by the isolated runtime, such as an externally supplied API-key environment variable; never copy a token or login store. If isolated non-copying authentication is unavailable, record `Unverified` and do not fall back to the user's normal Codex home.
+Before dispatch, require exact `codex --version` output `codex-cli 0.144.5`; a different version is `Unverified` until its official `exec_events.rs` is reviewed and new synthetic fixtures pass. Provide authentication only through a pre-existing non-printed environment mechanism accepted by the isolated runtime, such as an externally supplied API-key environment variable; never copy a token or login store. If isolated non-copying authentication is unavailable, record `Unverified` and do not fall back to the user's normal Codex home. In the observed Task 10 run, the fresh external Codex home was honored but returned `Not logged in`, no non-copying credential was available, all nine live semantic cases were recorded as `Unverified` with blocker `isolated_auth_unavailable`, and the package remained honestly `partial`; deterministic, synthetic, installation, and snapshot gates still passed, but none substitutes for live semantic evidence.
 
 For each case, reserve a non-existing `CASE_STDIN` path in the external mode-`0700` runner directory. Do not copy prompt text by hand. Pass the exact case label to the tested runner; it must call the committed deterministic builder to extract only the marked natural block, append the exact neutral wrapper, and create the stdin file mode `0600`. Launch exactly one new ephemeral thread with no inherited turns:
 
@@ -3479,11 +3531,34 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
 
 Expected: 13 tests PASS; no files remain in the temporary installation directories after test cleanup. The report contract passes even when a case is honestly `Unverified`, but such a row still prevents a verified-release claim.
 
-- [ ] **Step 11: Run the complete local release-candidate gate**
+- [ ] **Step 11: Run the pre-commit focused and safety gates, then stage the package**
 
 Run:
 
 ```bash
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest \
+  tests.test_distribution_install tests.test_acceptance_trace \
+  tests.test_acceptance_prompts -v
+python3 - <<'PY'
+from pathlib import Path
+
+for raw_path in (
+    "scripts/build_acceptance_input.py",
+    "scripts/acceptance_probe.py",
+    "scripts/extract_acceptance_trace.py",
+):
+    path = Path(raw_path)
+    compile(path.read_text(encoding="utf-8"), str(path), "exec")
+PY
+bash -n scripts/run_acceptance_case.sh
+if rg -n '/Users/|/home/|github_pat_|gh[pousr]_|sk-(proj-)?|xox[baprs]-|AKIA|BEGIN .*PRIVATE KEY' \
+  scripts/build_acceptance_input.py scripts/acceptance_probe.py \
+  scripts/extract_acceptance_trace.py \
+  scripts/run_acceptance_case.sh \
+  tests/test_acceptance_trace.py; then
+  echo "safety scan found forbidden public content" >&2
+  exit 1
+fi
 git add scripts/build_acceptance_input.py scripts/acceptance_probe.py \
   scripts/extract_acceptance_trace.py \
   scripts/run_acceptance_case.sh \
@@ -3493,11 +3568,15 @@ git add scripts/build_acceptance_input.py scripts/acceptance_probe.py \
   examples/acceptance-fixtures/legacy-constitution.md \
   examples/acceptance-prompts/README.md docs/verification/INITIAL_VALIDATION.md \
   docs/verification/evidence/*.json CHANGELOG.md
-: "${PRIVATE_MARKER_SET:?set a non-printed comma-separated username and internal-marker set}"
-PUBLIC_REPO_PRIVATE_MARKERS="$PRIVATE_MARKER_SET" bash scripts/validate.sh
 git diff --check
 git diff --cached --check
 git diff --cached --stat
+test "$(git diff --cached --name-only | wc -l | tr -d ' ')" -eq 21
+if git diff --cached --name-only | grep -Fx \
+  'docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md'; then
+  echo "post-verification plan maintenance entered the Task 10 package" >&2
+  exit 1
+fi
 git status --short
 git ls-files -s \
   skills/spec-kit-router/assets/spec-kit-0.12.16/project/.specify/scripts/bash \
@@ -3506,11 +3585,10 @@ git ls-files -s \
 
 Expected:
 
-- `bash scripts/validate.sh` records `PRIVATE_MARKER_SCAN=passed count=N` with `N` covering the local username and every known internal marker, then ends with `VALIDATION_OK`.
-- both whitespace checks print nothing; the cached stat lists only declared Task 10 files.
-- `git status --short` lists only staged Task 10 files before their commit.
+- the focused suite reports 13 tests PASS; in-memory compilation and Bash syntax checks succeed; the safety scan prints nothing.
+- both whitespace checks print nothing; the cached stat contains exactly the 21 declared Task 10 files and excludes the implementation-plan path.
+- `git status --short` lists only staged Task 10 files before their commit; do not run `scripts/validate.sh` while the index intentionally differs from `HEAD`, because the public validator fail-closes on raw HEAD/index/worktree divergence.
 - the five vendored Shell scripts plus `scripts/install.sh`, `scripts/run_acceptance_case.sh`, and `scripts/validate.sh` show mode `100755`.
-- public validator reports `status=ok` and zero findings.
 
 - [ ] **Step 12: Commit the completed verification package**
 
@@ -3530,7 +3608,9 @@ git log --oneline --decorate -10
 git remote -v
 ```
 
-Before both release-candidate runs, construct `PRIVATE_MARKER_SET` in shell memory from the local username and every known internal project/tool marker found during the source audit; do not echo it, write it into the repository, or retain it in evidence. Expected: validation records `PRIVATE_MARKER_SCAN=passed count=N` for the complete set and ends with `VALIDATION_OK`; status shows a clean `codex/*` branch; commits are task-scoped; `git remote -v` prints nothing. Report the package as a verified local release candidate only when all nine semantic rows are `Pass` with isolated evidence; otherwise report `partial` with the exact `Fail` or `Unverified` rows. In either case, do not describe it as a GitHub-published project.
+Before the committed clean-`HEAD` release-candidate run, construct `PRIVATE_MARKER_SET` in shell memory from the local username and every known internal project/tool marker found during the source audit; do not echo it, write it into the repository, or retain it in evidence. Expected: the public validator reports `status=ok` and zero findings, validation records `PRIVATE_MARKER_SCAN=passed count=N` for the complete set and ends with `VALIDATION_OK`; status shows a clean `codex/*` branch; commits are task-scoped; `git remote -v` prints nothing. Report the package as a verified local release candidate only when all nine semantic rows are `Pass` with isolated evidence; otherwise report `partial` with the exact `Fail` or `Unverified` rows. In either case, do not describe it as a GitHub-published project.
+
+The complete Task 10 implementation range, from source commit `92e2468e9a672f28db00fd388de45f59efcd50d0` through final Task 10 fix `40df668312c9beb2c83fcae6214d8636bc2c6e0e`, touches exactly those 21 files, with only `scripts/run_acceptance_case.sh` newly executable among them. Any later synchronization of this implementation plan is a separate post-verification maintenance commit and is not counted among the 21 Task 10 files. `tests/test_acceptance_prompts.py` permits only the single named plan path for that purpose and verifies, with a sanitized no-replace `rev-list`/`diff-tree` walk, that every commit touching it changes no other path.
 
 ## Final Verification Checklist
 
