@@ -1,0 +1,1 @@
+"""Public repository contract tests."""

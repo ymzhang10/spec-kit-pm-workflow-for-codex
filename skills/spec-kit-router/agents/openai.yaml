@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spec Kit 路由（Spec Kit 执行层）"
+  short_description: "将重大 Mode B 安全接入固定版原生 Spec Kit，并阻断冲突状态"
+  default_prompt: "Use $spec-kit-router to conditionally bootstrap or resume native Spec Kit after PM workflow framing."
