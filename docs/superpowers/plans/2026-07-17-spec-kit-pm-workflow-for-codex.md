@@ -2232,7 +2232,7 @@ class ValidationEntrypointTests(unittest.TestCase):
             self.assertIn(command, text)
         self.assertTrue(os.access(path, os.X_OK))
 
-    def test_github_actions_uses_the_single_entrypoint(self) -> None:
+    def test_github_actions_uses_supported_actions_and_single_entrypoint(self) -> None:
         workflow = (ROOT / ".github" / "workflows" / "validate.yml").read_text(
             encoding="utf-8"
         )
@@ -2241,12 +2241,14 @@ class ValidationEntrypointTests(unittest.TestCase):
             "macos-latest",
             "'3.10'",
             "'3.12'",
-            "actions/checkout@v7",
+            "actions/checkout@v6",
             "fetch-depth: 0",
-            "actions/setup-python@v7",
+            "actions/setup-python@v6",
             "bash scripts/validate.sh",
         ):
             self.assertIn(token, workflow)
+        self.assertNotIn("actions/checkout@v7", workflow)
+        self.assertNotIn("actions/setup-python@v7", workflow)
 
 
 if __name__ == "__main__":
@@ -2365,10 +2367,10 @@ jobs:
         python-version: ['3.10', '3.12']
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Validate repository
