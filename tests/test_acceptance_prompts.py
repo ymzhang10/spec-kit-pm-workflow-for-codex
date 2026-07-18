@@ -58,8 +58,10 @@ TASK10_PATHS = {
     *{f"docs/verification/evidence/{name}" for name in EVIDENCE_FILES.values()},
 }
 POST_VERIFICATION_MAINTENANCE_PATHS = {
+    ".github/workflows/validate.yml",
     "docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md",
     "tests/test_distribution_contract.py",
+    "tests/test_validation_entrypoints.py",
 }
 EXPECTED_RESULTS = {
     "Major fresh Mode B": ("Mode B substantial", "done / native / bootstrap"),
