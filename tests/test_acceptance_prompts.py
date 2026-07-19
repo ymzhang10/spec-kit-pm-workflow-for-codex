@@ -59,7 +59,10 @@ TASK10_PATHS = {
 }
 POST_VERIFICATION_MAINTENANCE_PATHS = {
     ".github/workflows/validate.yml",
+    "README.md",
+    "README.zh.md",
     "docs/superpowers/plans/2026-07-17-spec-kit-pm-workflow-for-codex.md",
+    "tests/test_documentation_contract.py",
     "tests/test_distribution_contract.py",
     "tests/test_validation_entrypoints.py",
 }
