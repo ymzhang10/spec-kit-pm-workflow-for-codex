@@ -6,6 +6,8 @@
 
 这是一个面向 Codex 的独立社区工作流：PM Workflow Modes 负责按任务类型、影响和风险选路，Spec Kit Router 将重大 fresh/native Mode B 安全交给固定版本的原生 GitHub Spec Kit。本项目不隶属于 GitHub 或 OpenAI，也未获其背书。
 
+社区项目版本：**v0.1.0**。固定的上游执行引擎版本：**GitHub Spec Kit v0.13.0**。两套版本号彼此独立。
+
 中文公开名称：**面向 Codex 的 Spec Kit × PM 混合工作流**。
 
 ## 为什么需要混合工作流
@@ -46,7 +48,7 @@ Spec Kit 擅长连接可持久的规格产物；PM Workflow Modes 擅长判断�
 
 - `skills/pm-workflow-modes/`：Mode A/B/C 选路、PM 框架和 legacy 治理。
 - `skills/spec-kit-router/`：项目状态分类、确定性 bootstrap 和原生 resume 路由。
-- `skills/spec-kit-router/assets/spec-kit-0.12.16/`：固定的 `v0.12.16` 原生 bundle，包含上游归属与完整性元数据。
+- `skills/spec-kit-router/assets/spec-kit-0.13.0/`：固定的 `v0.13.0` 原生 bundle，包含上游归属与完整性元数据。
 - `examples/AGENTS.spec-kit-pm-workflow.md`：可合并的双层激活片段。
 - 仓库与技能合同测试，以及技能自带的 `validate_mode_b_spec.py` 和 `bootstrap_spec_kit.py` 验证脚本。
 
@@ -72,9 +74,11 @@ Spec Kit 擅长连接可持久的规格产物；PM Workflow Modes 擅长判断�
 
 一个项目只有一个可接受的规格权威：native `.specify` 或 legacy `specs/constitution.md`。工作流不会静默合并、修复、删除或迁移冲突的用户文件。结构校验和规格审查不能代替新鲜的测试、构建、运行与验收证据。
 
+bundle manifest 会区分 Git 存储权限与安装后的运行权限。上游 workflow registry 以可移植方式存储，但 bootstrap 安装时强制为 `0600`，并在成功返回前核验该隐私权限。
+
 ## 验证
 
-合同与单元测试覆盖两个技能、固定 bundle、双层激活和公开文档合同。初始观测的本地平台是 macOS。Linux 在记录真实 CI 运行前仍为 `Unverified`；仅配置测试矩阵不构成执行证据。验证只能证明已记录命令和环境实际覆盖的范围。
+合同与单元测试覆盖两个技能、固定 bundle、双层激活和公开文档合同。本地验证运行于 macOS，GitHub Actions 则在 macOS 与 Ubuntu 上执行公开矩阵。每次 Release 仍必须对其精确 commit 获得新鲜 CI；该运行成功前，Release 平台结果仍为 `Unverified`，仅配置矩阵不构成执行证据。
 
 ## 许可证与归属
 

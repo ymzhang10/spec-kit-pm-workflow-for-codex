@@ -84,6 +84,6 @@ Recovery never silently deletes, fills, overwrites, or migrates user files. Exte
 
 ## Version and provenance boundaries
 
-The native bundle is pinned to GitHub Spec Kit `v0.12.16`; its upstream license, source revision, manifest, and digest are recorded separately from repository-owned code. Pinning supports deterministic local inspection but creates an explicit upgrade and revalidation cost.
+The native bundle is pinned to GitHub Spec Kit `v0.13.0`; its upstream license, source revision, manifest, and digest are recorded separately from repository-owned code. Manifest schema v2 authenticates both portable Git storage modes and installed runtime modes, allowing owner-only upstream state such as `workflow-registry.json` to remain `0600` after bootstrap. Pinning supports deterministic local inspection but creates an explicit upgrade and revalidation cost.
 
-This repository is an independent community integration, not a GitHub or OpenAI product. Platform statements remain evidence-bounded: macOS is the initial observed local platform, while Linux is `Unverified` until a real CI run is recorded.
+This repository is an independent community integration, not a GitHub or OpenAI product. Platform statements remain evidence-bounded: local validation is observed on macOS, and the published GitHub Actions matrix runs on macOS and Ubuntu. A release requires fresh CI for the exact release commit.

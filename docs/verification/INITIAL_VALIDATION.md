@@ -2,9 +2,8 @@
 
 ## Environment
 
-- Source commit under test: `60c01d23e7fe9111ced0e27c14aeebe048a7a03a`
-- Public-history provenance: this source commit is a privacy-sanitized reconstruction of the originally validated source with an identical Git tree; only public-history commit metadata and internal commit references were remapped.
-- Execution date: 2026-07-17
+- Source commit under test: `e7e6e3ca08ed016cc740f33a2f87b836fc85153f`
+- Execution date: 2026-07-19
 - Runtime: `codex-cli 0.144.5`; `Python 3.14.6`
 - Trace schema: `codex-exec-json-v1`; evidence generator `acceptance-trace-extractor-v1`
 - Isolation: a fresh external Codex home was honored by the login preflight; it returned `Not logged in` with exit code 1, and no non-copying API environment credential was available.

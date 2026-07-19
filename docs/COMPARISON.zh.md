@@ -2,7 +2,7 @@
 
 ## 范围、版本与证据标签
 
-本比较把原生 Spec Kit 一列固定在官方 `v0.12.16` release 和 commit `7cd8953696ac0b31cadafda9e0da059192674c60`。这里的历史基线不是单个 skill，而是由 `AGENTS.md`、`pm-workflow-modes`、可选 Superpowers 和项目级规则组成的历史 PM/Codex 工作体系。与之不同，本仓库实际只分发两个 skill、固定 Spec Kit 资产、示例、文档和 validation。**Superpowers 可兼容，但不随仓库分发**；个人隐私、备份和发布规则同样不随仓库分发。
+本比较把原生 Spec Kit 一列固定在官方 `v0.13.0` release 和 commit `9a30db484b0876cb7e5a391cf735d59bd968e985`。这里的历史基线不是单个 skill，而是由 `AGENTS.md`、`pm-workflow-modes`、可选 Superpowers 和项目级规则组成的历史 PM/Codex 工作体系。与之不同，本仓库实际只分发两个 skill、固定 Spec Kit 资产、示例、文档和 validation。**Superpowers 可兼容，但不随仓库分发**；个人隐私、备份和发布规则同样不随仓库分发。
 
 - **Observed：** 由源代码、官方文档、测试或已记录运行直接支持。
 - **Assessment：** 基于架构、权衡或维护成本作出的判断。
@@ -51,7 +51,7 @@
 - **Observed：** plan 流程可生成 `research / data model / contracts` 产物和 constitution check，保留架构与接口的决策依据。
 - **Observed：** tasks 按用户故事、依赖、阶段、归属、文件路径和并行标记组织工作；统一产物链比只依靠对话更利于追踪。
 - **Assessment：** 项目本地规格比未记录的聊天上下文更易跨会话或 Agent 交接，改善可移植性，但不能证明每种 integration 行为一致。
-- **Observed：** 本次发布已实时核验官方 `v0.12.16` release 与 tagged README；本仓库固定 manifest 记录相同 tag 和 commit。
+- **Observed：** 本次发布已实时核验官方 `v0.13.0` release 与 tagged README；本仓库固定 manifest 记录相同 tag 和 commit。
 
 ## 原生 Spec Kit 的限制
 
@@ -127,18 +127,18 @@
 
 ## 来源与核验日期
 
-Verified on: 2026-07-17
+Verified on: 2026-07-19
 
 - 官方上游仓库：[github/spec-kit](https://github.com/github/spec-kit)
-- 官方固定 release：[Spec Kit v0.12.16](https://github.com/github/spec-kit/releases/tag/v0.12.16)，观察到 tag commit `7cd8953696ac0b31cadafda9e0da059192674c60`
-- 固定版本 workflow 与命令清单：[`README.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/README.md)
-- 固定版本完整流程指南：[`docs/quickstart.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/docs/quickstart.md)
-- 固定版本 SDD 说明：[`spec-driven.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/spec-driven.md)
-- 固定版本命令模板：[`templates/commands` at v0.12.16](https://github.com/github/spec-kit/tree/v0.12.16/templates/commands)
+- 官方固定 release：[Spec Kit v0.13.0](https://github.com/github/spec-kit/releases/tag/v0.13.0)，观察到 tag commit `9a30db484b0876cb7e5a391cf735d59bd968e985`
+- 固定版本 workflow 与命令清单：[`README.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/README.md)
+- 固定版本完整流程指南：[`docs/quickstart.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/docs/quickstart.md)
+- 固定版本 SDD 说明：[`spec-driven.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/spec-driven.md)
+- 固定版本命令模板：[`templates/commands` at v0.13.0](https://github.com/github/spec-kit/tree/v0.13.0/templates/commands)
 - 仓库分发的 control plane：[`pm-workflow-modes`](../skills/pm-workflow-modes/SKILL.md)
 - 仓库分发的 state gate 与固定引擎桥接器：[`spec-kit-router`](../skills/spec-kit-router/SKILL.md)
 - 仓库架构和路由合同：[Architecture](ARCHITECTURE.md)、[Routing](ROUTING.md)
-- 固定来源与完整性记录：[vendored manifest](../skills/spec-kit-router/assets/spec-kit-0.12.16/manifest.json)
+- 固定来源与完整性记录：[vendored manifest](../skills/spec-kit-router/assets/spec-kit-0.13.0/manifest.json)
 - 本地合同证据：[comparison contract](../tests/test_comparison_contract.py)、[documentation contract](../tests/test_documentation_contract.py) 与 [router tests](../skills/spec-kit-router/tests/)
 
 以上 release、tag、README、workflow 文档和命令模板均在核验日以只读方式检查。本文不把任何有时效性的 issue 状态写成永久能力结论；公开 package 后续的平台与真实项目结果只按证据陈述，不从上游文档外推。

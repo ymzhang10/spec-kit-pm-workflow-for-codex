@@ -31,7 +31,7 @@ def validation_fixture(root: Path) -> tuple[Path, Path, dict[str, str]]:
         / "skills"
         / "spec-kit-router"
         / "assets"
-        / "spec-kit-0.12.16"
+        / "spec-kit-0.13.0"
         / "project"
         / ".specify"
         / "scripts"

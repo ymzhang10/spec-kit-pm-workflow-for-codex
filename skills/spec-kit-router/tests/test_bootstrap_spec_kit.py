@@ -38,7 +38,7 @@ class BootstrapSpecKitTests(unittest.TestCase):
         self.assertEqual(result["project_state"], "fresh")
         self.assertTrue(result["changed"])
         self.assertFalse(result["dry_run"])
-        self.assertEqual(result["speckit_version"], "0.12.16")
+        self.assertEqual(result["speckit_version"], "0.13.0")
         self.assertEqual(result["git_kind"], "none")
         self.assertEqual(result["created_paths"], sorted(result["created_paths"]))
         self.assertEqual(len(result["created_paths"]), 28)
@@ -48,6 +48,8 @@ class BootstrapSpecKitTests(unittest.TestCase):
         )
         for script in (project / ".specify" / "scripts" / "bash").glob("*.sh"):
             self.assertTrue(script.stat().st_mode & stat.S_IXUSR, script.name)
+        registry = project / ".specify" / "workflows" / "workflow-registry.json"
+        self.assertEqual(stat.S_IMODE(registry.stat().st_mode), 0o600)
         self._assert_no_temporary_artifacts(project)
 
     def test_dry_run_plans_without_creating_any_path(self):
@@ -96,11 +98,34 @@ class BootstrapSpecKitTests(unittest.TestCase):
         self.assertEqual(result["project_state"], "native")
         self.assertEqual(self._snapshot(project), before)
 
+    def test_existing_older_native_version_resumes_without_in_place_upgrade(self):
+        project = self._project("older-native")
+        self._run(project)
+        options_path = project / ".specify" / "init-options.json"
+        integration_path = project / ".specify" / "integration.json"
+        options = json.loads(options_path.read_text(encoding="utf-8"))
+        integration = json.loads(integration_path.read_text(encoding="utf-8"))
+        options["speckit_version"] = "0.12.16"
+        integration["version"] = "0.12.16"
+        options_path.write_text(json.dumps(options, indent=2) + "\n", encoding="utf-8")
+        integration_path.write_text(
+            json.dumps(integration, indent=2) + "\n", encoding="utf-8"
+        )
+        before = self._snapshot(project)
+
+        result, process = self._run(project)
+
+        self.assertEqual(process.returncode, 0, process.stderr)
+        self.assertEqual(result["status"], "clean-skip")
+        self.assertEqual(result["project_state"], "native")
+        self.assertEqual(result["action"], "resume")
+        self.assertEqual(self._snapshot(project), before)
+
     def test_missing_any_bundled_native_file_is_partial(self):
         source = self._project("complete-source")
         self._run(source)
         manifest_path = (
-            SKILL_ROOT / "assets" / "spec-kit-0.12.16" / "manifest.json"
+            SKILL_ROOT / "assets" / "spec-kit-0.13.0" / "manifest.json"
         )
         entries = json.loads(manifest_path.read_text(encoding="utf-8"))["files"]
 
@@ -121,7 +146,7 @@ class BootstrapSpecKitTests(unittest.TestCase):
         project = self._project("partial-path-details")
         self._run(project)
         manifest_path = (
-            SKILL_ROOT / "assets" / "spec-kit-0.12.16" / "manifest.json"
+            SKILL_ROOT / "assets" / "spec-kit-0.13.0" / "manifest.json"
         )
         entries = json.loads(manifest_path.read_text(encoding="utf-8"))["files"]
         required_paths = sorted(entry["path"] for entry in entries)
@@ -209,7 +234,7 @@ class BootstrapSpecKitTests(unittest.TestCase):
         project = self._project("partial-specify")
         partial = project / ".specify" / "init-options.json"
         partial.parent.mkdir()
-        partial.write_text('{"speckit_version":"0.12.16"}\n', encoding="utf-8")
+        partial.write_text('{"speckit_version":"0.13.0"}\n', encoding="utf-8")
         before = self._snapshot(project)
 
         result, process = self._run(project)
@@ -278,7 +303,7 @@ class BootstrapSpecKitTests(unittest.TestCase):
         template = (
             router
             / "assets"
-            / "spec-kit-0.12.16"
+            / "spec-kit-0.13.0"
             / "project"
             / ".specify"
             / "templates"
@@ -296,7 +321,7 @@ class BootstrapSpecKitTests(unittest.TestCase):
 
     def test_coordinated_asset_and_manifest_tamper_still_blocks(self):
         router = self._router_copy("coordinated-tamper-router")
-        bundle = router / "assets" / "spec-kit-0.12.16"
+        bundle = router / "assets" / "spec-kit-0.13.0"
         manifest_path = bundle / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         relative = ".specify/templates/spec-template.md"
@@ -308,7 +333,8 @@ class BootstrapSpecKitTests(unittest.TestCase):
                 entry["size"] = len(data)
                 entry["sha256"] = hashlib.sha256(data).hexdigest()
         digest_lines = [
-            f'{entry["mode"]} {entry["sha256"]} {entry["path"]}\n'
+            f'{entry["mode"]} {entry["install_mode"]} '
+            f'{entry["sha256"]} {entry["path"]}\n'
             for entry in manifest["files"]
         ]
         manifest["bundle_digest"] = "sha256:" + hashlib.sha256(
@@ -325,13 +351,14 @@ class BootstrapSpecKitTests(unittest.TestCase):
 
     def test_manifest_path_escape_is_blocked_before_project_write(self):
         router = self._router_copy("escape-router")
-        bundle = router / "assets" / "spec-kit-0.12.16"
+        bundle = router / "assets" / "spec-kit-0.13.0"
         manifest_path = bundle / "manifest.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         manifest["files"].append(
             {
                 "path": "../escape",
                 "mode": "0644",
+                "install_mode": "0644",
                 "size": 0,
                 "sha256": hashlib.sha256(b"").hexdigest(),
             }

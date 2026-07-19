@@ -26,7 +26,7 @@ EXTRACTOR = ROOT / "scripts" / "extract_acceptance_trace.py"
 PROBE = ROOT / "scripts" / "acceptance_probe.py"
 RUNNER = ROOT / "scripts" / "run_acceptance_case.sh"
 PINNED = (
-    ROOT / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.12.16" / "project"
+    ROOT / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.13.0" / "project"
 )
 
 
@@ -61,6 +61,16 @@ def pinned_records() -> dict[str, tuple[str, str, str]]:
             records[relative] = ("L", mode, "-")
         else:
             raise AssertionError(relative)
+    manifest = json.loads((PINNED.parent / "manifest.json").read_text(encoding="utf-8"))
+    self_describing_files = {entry["path"]: entry for entry in manifest["files"]}
+    regular_paths = {path for path, record in records.items() if record[0] == "F"}
+    if set(self_describing_files) != regular_paths:
+        raise AssertionError("bundle manifest does not describe every regular file")
+    for relative, entry in self_describing_files.items():
+        record_type, storage_mode, sha256 = records[relative]
+        if storage_mode != entry["mode"] or sha256 != entry["sha256"]:
+            raise AssertionError(relative)
+        records[relative] = (record_type, entry["install_mode"], sha256)
     return records
 
 

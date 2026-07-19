@@ -2,7 +2,7 @@
 
 ## Scope, versions, and evidence labels
 
-This comparison pins the Native Spec Kit column to the official `v0.12.16` release and commit `7cd8953696ac0b31cadafda9e0da059192674c60`. The historical baseline is broader than one skill: it includes `AGENTS.md`, `pm-workflow-modes`, optional Superpowers, and project rules. By contrast, this distributed repository includes only the two skills, pinned Spec Kit assets, examples, documentation, and validation. Superpowers is compatible but **not bundled**; personal privacy, backup, and publishing rules are also not bundled.
+This comparison pins the Native Spec Kit column to the official `v0.13.0` release and commit `9a30db484b0876cb7e5a391cf735d59bd968e985`. The historical baseline is broader than one skill: it includes `AGENTS.md`, `pm-workflow-modes`, optional Superpowers, and project rules. By contrast, this distributed repository includes only the two skills, pinned Spec Kit assets, examples, documentation, and validation. Superpowers is compatible but **not bundled**; personal privacy, backup, and publishing rules are also not bundled.
 
 - **Observed:** directly supported by source, official documentation, tests, or a recorded run.
 - **Assessment:** a reasoned trade-off or maintenance-cost judgment.
@@ -51,7 +51,7 @@ The hybrid assigns these systems to different layers: PM Workflow Modes is the t
 - **Observed:** The plan workflow can generate `research / data model / contracts` artifacts and constitution checks, preserving the rationale behind architecture and interfaces.
 - **Observed:** Task generation organizes work by user story, dependency, phase, ownership, file path, and parallel markers. The artifact chain gives requirements better traceability than conversation alone.
 - **Assessment:** Project-local specifications are easier to hand across sessions or agents than uncaptured chat context, improving cross-agent portability without proving identical behavior in every integration.
-- **Observed:** The official `v0.12.16` release and tagged README were live-checked for this publication; the repository's pinned manifest records the same tag and commit.
+- **Observed:** The official `v0.13.0` release and tagged README were live-checked for this publication; the repository's pinned manifest records the same tag and commit.
 
 ## Native Spec Kit limitations
 
@@ -125,18 +125,18 @@ This conclusion also rejects running both specification authorities at once. A p
 
 ## Sources and verification date
 
-Verified on: 2026-07-17
+Verified on: 2026-07-19
 
 - Official upstream repository: [github/spec-kit](https://github.com/github/spec-kit)
-- Official pinned release: [Spec Kit v0.12.16](https://github.com/github/spec-kit/releases/tag/v0.12.16), observed tag commit `7cd8953696ac0b31cadafda9e0da059192674c60`
-- Tagged upstream workflow and command inventory: [`README.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/README.md)
-- Tagged full-path workflow guide: [`docs/quickstart.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/docs/quickstart.md)
-- Tagged SDD rationale: [`spec-driven.md` at v0.12.16](https://github.com/github/spec-kit/blob/v0.12.16/spec-driven.md)
-- Tagged command templates: [`templates/commands` at v0.12.16](https://github.com/github/spec-kit/tree/v0.12.16/templates/commands)
+- Official pinned release: [Spec Kit v0.13.0](https://github.com/github/spec-kit/releases/tag/v0.13.0), observed tag commit `9a30db484b0876cb7e5a391cf735d59bd968e985`
+- Tagged upstream workflow and command inventory: [`README.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/README.md)
+- Tagged full-path workflow guide: [`docs/quickstart.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/docs/quickstart.md)
+- Tagged SDD rationale: [`spec-driven.md` at v0.13.0](https://github.com/github/spec-kit/blob/v0.13.0/spec-driven.md)
+- Tagged command templates: [`templates/commands` at v0.13.0](https://github.com/github/spec-kit/tree/v0.13.0/templates/commands)
 - Distributed control plane: [`pm-workflow-modes`](../skills/pm-workflow-modes/SKILL.md)
 - Distributed state gate and pinned-engine bridge: [`spec-kit-router`](../skills/spec-kit-router/SKILL.md)
 - Repository architecture and route contracts: [Architecture](ARCHITECTURE.md), [Routing](ROUTING.md)
-- Pinned source and integrity record: [vendored manifest](../skills/spec-kit-router/assets/spec-kit-0.12.16/manifest.json)
+- Pinned source and integrity record: [vendored manifest](../skills/spec-kit-router/assets/spec-kit-0.13.0/manifest.json)
 - Local contract evidence: [comparison contract](../tests/test_comparison_contract.py), [documentation contract](../tests/test_documentation_contract.py), and [router tests](../skills/spec-kit-router/tests/)
 
 The release, tag, README, workflow documentation, and command templates above were checked read-only on the verification date. No time-sensitive issue state is used as a permanent capability claim. The public package's future platform and real-project results remain evidence-bounded rather than inferred from upstream documentation.

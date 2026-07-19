@@ -49,7 +49,7 @@ python3 "$CODEX_HOME/skills/spec-kit-router/scripts/bootstrap_spec_kit.py" \
   "$PROJECT_ROOT"
 ```
 
-需要只读预检时添加 `--dry-run`。脚本只使用固定的原生 Spec Kit `0.12.16` 离线本地资产，
+需要只读预检时添加 `--dry-run`。脚本只使用固定的原生 Spec Kit `0.13.0` 离线本地资产，
 不访问网络，不执行 `uvx`，不运行项目代码，也不做 `git init`、建分支、提交或推送。
 
 只按单个 JSON 帧处理结果：

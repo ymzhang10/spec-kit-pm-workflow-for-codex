@@ -40,8 +40,21 @@ new manifest:
 - `source_tag` and resolved `source_commit`;
 - the tag object when applicable and the generated pilot commit;
 - `license_sha256` for the preserved upstream LICENSE;
-- every vendored file hash and file mode; and
+- every vendored file hash, Git storage `mode`, and runtime `install_mode`; and
 - the aggregate `bundle_digest`.
+
+Manifest schema v2 authenticates both permission layers in the aggregate
+digest. Git cannot represent owner-only `0600` separately from ordinary
+non-executable `0644`, so a generated pilot may require a portable `0644`
+storage mode while retaining `install_mode: 0600`. Do not weaken an upstream
+owner-only runtime file merely to make its checkout mode match Git. The router
+must apply and verify `install_mode` in its staging tree before installation.
+For each file, encode the exact UTF-8 line
+`mode install_mode sha256 path\n`; sort the complete lines bytewise, concatenate
+them, hash the bytes with SHA-256, and prefix the result with `sha256:`.
+`license_sha256` is computed separately from the raw upstream LICENSE bytes.
+Record the normalized pilot generation command and verify `agents_tree` and
+`specify_tree` by rebuilding Git trees from the vendored storage bytes.
 
 Replace the vendored bundle only as a complete new versioned directory. Do not
 edit files inside the prior version or combine files from two versions.
@@ -56,5 +69,5 @@ bash scripts/validate.sh
 ```
 
 An upgrade never rewrites existing project-local `.specify` assets. A failed
-or unavailable tag lookup, failed asset generation, or any file, mode, license,
-or bundle hash mismatch blocks the release.
+or unavailable tag lookup, failed asset generation, or any file, storage mode,
+install mode, license, or bundle hash mismatch blocks the release.

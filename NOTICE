@@ -2,5 +2,7 @@ Spec Kit × PM Workflow for Codex is an independent community project.
 It is not affiliated with or endorsed by GitHub or OpenAI.
 
 The repository includes original routing, documentation, and validation work,
-plus unmodified vendored assets from github/spec-kit v0.12.16. See
-THIRD_PARTY_NOTICES.md and the license stored beside those assets.
+plus byte-identical vendored assets from github/spec-kit v0.13.0. Git storage
+modes are portable; the manifest and bootstrap restore the upstream runtime
+mode, including owner-only state. See THIRD_PARTY_NOTICES.md and the license
+stored beside those assets.

@@ -26,14 +26,14 @@ class RepositoryContractTests(unittest.TestCase):
         self.assertIn("2026 Spec Kit PM Workflow for Codex contributors", own_license)
         self.assertIn("independent community project", notice.lower())
         self.assertIn("github/spec-kit", third_party)
-        self.assertIn("v0.12.16", third_party)
-        self.assertIn("7cd8953696ac0b31cadafda9e0da059192674c60", third_party)
+        self.assertIn("v0.13.0", third_party)
+        self.assertIn("9a30db484b0876cb7e5a391cf735d59bd968e985", third_party)
         self.assertIn(
-            "sha256:080ff703ad4e20ae200432a288d94becfc4e037c7d1fb66f99aa8b61c5635a74",
+            "sha256:f7dbd5e2fe5f16781d2fd9a8cb4d9dbd64fec19af9c02e939f6240020c0e61c1",
             third_party,
         )
         self.assertIn(
-            "skills/spec-kit-router/assets/spec-kit-0.12.16/LICENSE",
+            "skills/spec-kit-router/assets/spec-kit-0.13.0/LICENSE",
             third_party,
         )
 
