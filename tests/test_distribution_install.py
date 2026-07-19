@@ -88,7 +88,7 @@ class DistributionInstallTests(unittest.TestCase):
             partial_marker = partial / ".specify" / "init-options.json"
             partial_marker.parent.mkdir(parents=True)
             partial_marker.write_text(
-                '{"speckit_version":"0.12.16"}\n', encoding="utf-8"
+                '{"speckit_version":"0.13.0"}\n', encoding="utf-8"
             )
             partial_run, partial_payload = self.run_router(script, partial)
             self.assertEqual(partial_run.returncode, 2)

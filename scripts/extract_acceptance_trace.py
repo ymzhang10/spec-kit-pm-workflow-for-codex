@@ -589,7 +589,7 @@ def _trusted_source(repo_root: Path, relative: str) -> Path:
     if relative.startswith(".codex/skills/"):
         return repo_root / relative.removeprefix(".codex/")
     if relative.startswith(".agents/") or relative.startswith(".specify/"):
-        return repo_root / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.12.16" / "project" / relative
+        return repo_root / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.13.0" / "project" / relative
     if relative == LEGACY_STATE:
         return repo_root / "examples" / "acceptance-fixtures" / "legacy-constitution.md"
     raise EvidenceBlocked("unexpected_probe_read")
@@ -660,6 +660,50 @@ def _walk_records(root: Path) -> dict[str, tuple[str, str, str]]:
                 raise EvidenceBlocked("invalid_manifest")
 
     visit(root)
+    return dict(sorted(records.items(), key=lambda item: item[0].encode("utf-8")))
+
+
+def _pinned_install_records(
+    pinned_root: Path, manifest_path: Path
+) -> dict[str, tuple[str, str, str]]:
+    records = _walk_records(pinned_root)
+    try:
+        _, raw_manifest = _regular_bytes(manifest_path, limit=MAX_MANIFEST_BYTES)
+        manifest = json.loads(raw_manifest)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EvidenceBlocked("invalid_bundle_manifest") from exc
+    if not isinstance(manifest, dict) or manifest.get("schema_version") != 2:
+        raise EvidenceBlocked("invalid_bundle_manifest")
+    entries = manifest.get("files")
+    if not isinstance(entries, list):
+        raise EvidenceBlocked("invalid_bundle_manifest")
+
+    manifest_paths: set[str] = set()
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise EvidenceBlocked("invalid_bundle_manifest")
+        try:
+            path = _canonical_relative(entry["path"])
+        except (KeyError, TypeError):
+            raise EvidenceBlocked("invalid_bundle_manifest") from None
+        mode = entry.get("mode")
+        install_mode = entry.get("install_mode")
+        sha256 = entry.get("sha256")
+        if (
+            path in manifest_paths
+            or mode not in {"0644", "0755"}
+            or install_mode not in {"0600", "0644", "0755"}
+            or not isinstance(sha256, str)
+            or not HEX64.fullmatch(sha256)
+            or records.get(path) != ("F", mode, sha256)
+        ):
+            raise EvidenceBlocked("invalid_bundle_manifest")
+        manifest_paths.add(path)
+        records[path] = ("F", install_mode, sha256)
+
+    regular_paths = {path for path, record in records.items() if record[0] == "F"}
+    if manifest_paths != regular_paths:
+        raise EvidenceBlocked("invalid_bundle_manifest")
     return dict(sorted(records.items(), key=lambda item: item[0].encode("utf-8")))
 
 
@@ -842,8 +886,10 @@ def extract_trace(
             key=lambda item: item.encode("utf-8"),
         )
         if case == "Major fresh Mode B":
-            pinned_root = repo_root / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.12.16" / "project"
-            expected_delta = _walk_records(pinned_root)
+            pinned_root = repo_root / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.13.0" / "project"
+            expected_delta = _pinned_install_records(
+                pinned_root, pinned_root.parent / "manifest.json"
+            )
             if (
                 any(path in before_records for path in expected_delta)
                 or set(changed_paths) != set(expected_delta)

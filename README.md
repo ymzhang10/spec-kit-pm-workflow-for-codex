@@ -6,6 +6,8 @@
 
 An independent community workflow for Codex that combines PM-style task routing and product governance with conditional, safety-gated execution of native GitHub Spec Kit. It is not affiliated with or endorsed by GitHub or OpenAI.
 
+Community release: **v0.1.0**. Pinned upstream execution engine: **GitHub Spec Kit v0.13.0**. These are independent version lines.
+
 ## Why this hybrid exists
 
 Spec Kit is strongest at connecting durable specification artifacts. PM Workflow Modes is strongest at deciding which kind of work is being requested and how much governance it needs. This repository combines those layers instead of forcing every task into one workflow.
@@ -44,7 +46,7 @@ This is conditional automatic routing: users do not need to remember to request 
 
 - `skills/pm-workflow-modes/`: Mode A/B/C routing, PM framing, and legacy governance.
 - `skills/spec-kit-router/`: project-state classification, deterministic bootstrap, and native resume routing.
-- `skills/spec-kit-router/assets/spec-kit-0.12.16/`: the pinned `v0.12.16` native bundle with upstream attribution and integrity metadata.
+- `skills/spec-kit-router/assets/spec-kit-0.13.0/`: the pinned `v0.13.0` native bundle with upstream attribution and integrity metadata.
 - `examples/AGENTS.spec-kit-pm-workflow.md`: the mergeable two-layer activation snippet.
 - Repository and skill contract tests, plus the skill-owned validation scripts `validate_mode_b_spec.py` and `bootstrap_spec_kit.py`.
 
@@ -70,9 +72,11 @@ Automatic selection never expands authorization. Local bootstrap and specificati
 
 A project has one accepted specification authority: native `.specify` or legacy `specs/constitution.md`. The workflow does not silently combine, repair, delete, or migrate conflicting user files. Structural checks and specification review are not substitutes for fresh tests, builds, runs, and acceptance evidence.
 
+The bundle manifest distinguishes Git storage mode from installed runtime mode. In particular, the upstream workflow registry is stored portably but installed as `0600`; bootstrap verifies that private runtime permission before reporting success.
+
 ## Validation
 
-Contract and unit tests cover both skills, the pinned bundle, two-layer activation, and the public documentation contract. The initial observed local platform is macOS. Linux remains `Unverified` until a real CI run is recorded; a configured test matrix is not itself execution evidence. Validation proves only what the recorded command and environment actually exercised.
+Contract and unit tests cover both skills, the pinned bundle, two-layer activation, and the public documentation contract. Local validation runs on macOS, while GitHub Actions executes the published matrix on macOS and Ubuntu. Each release still requires fresh CI for its exact commit; until that run succeeds, the release-platform result remains `Unverified`, because a configured matrix alone is not execution evidence.
 
 ## License and attribution
 

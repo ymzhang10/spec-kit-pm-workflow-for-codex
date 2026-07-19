@@ -31,8 +31,8 @@ ROUTER_ROOT = ROOT / "skills" / "spec-kit-router"
 ROUTER_REQUIRED_TOP_FILES = {
     "SKILL.md",
     "agents/openai.yaml",
-    "assets/spec-kit-0.12.16/LICENSE",
-    "assets/spec-kit-0.12.16/manifest.json",
+    "assets/spec-kit-0.13.0/LICENSE",
+    "assets/spec-kit-0.13.0/manifest.json",
     "references/routing.md",
     "scripts/bootstrap_spec_kit.py",
     "tests/test_bootstrap_spec_kit.py",
@@ -171,7 +171,7 @@ class DistributionContractTests(unittest.TestCase):
         asset_files = {
             item
             for item in files
-            if item.startswith("assets/spec-kit-0.12.16/project/")
+            if item.startswith("assets/spec-kit-0.13.0/project/")
         }
         self.assertEqual(len(asset_files), 28)
 
@@ -193,7 +193,7 @@ class DistributionContractTests(unittest.TestCase):
         public_source = "\n".join(
             path.read_text(encoding="utf-8")
             for path in distribution_files(ROUTER_ROOT)
-            if "assets/spec-kit-0.12.16" not in path.as_posix()
+            if "assets/spec-kit-0.13.0" not in path.as_posix()
         )
         for forbidden in (
             "/" + "Users" + "/",

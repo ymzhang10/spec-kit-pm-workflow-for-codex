@@ -84,7 +84,7 @@ class SkillContractTests(unittest.TestCase):
         self.assertIn("done", content)
         self.assertIn("clean-skip", content)
         self.assertIn("blocked", content)
-        self.assertIn("0.12.16", content)
+        self.assertIn("0.13.0", content)
         self.assertIn("离线", content)
         self.assertIn("不访问网络", content)
 

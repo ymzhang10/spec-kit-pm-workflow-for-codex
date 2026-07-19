@@ -237,7 +237,7 @@ EXPECTED_COMMAND_RESULTS.update(
     }
 )
 PINNED_PROJECT_ROOT = (
-    ROOT / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.12.16" / "project"
+    ROOT / "skills" / "spec-kit-router" / "assets" / "spec-kit-0.13.0" / "project"
 )
 EXPECTED_MAJOR_CHANGED_PATHS = sorted(
     path.relative_to(PINNED_PROJECT_ROOT).as_posix()

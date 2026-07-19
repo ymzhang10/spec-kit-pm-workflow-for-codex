@@ -21,7 +21,7 @@ echo "[3/7] Spec Kit router tests"
 python3 -m unittest discover -s skills/spec-kit-router/tests -p 'test_*.py' -v
 
 echo "[4/7] Shell syntax"
-find scripts skills/spec-kit-router/assets/spec-kit-0.12.16/project/.specify/scripts/bash \
+find scripts skills/spec-kit-router/assets/spec-kit-0.13.0/project/.specify/scripts/bash \
   -type f -name '*.sh' \
   -exec bash -c '
     for script do

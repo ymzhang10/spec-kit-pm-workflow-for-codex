@@ -107,7 +107,7 @@ class ComparisonContractTests(unittest.TestCase):
         self.assertIn("Superpowers", combined)
         self.assertIn("not bundled", combined)
         self.assertIn("不随仓库分发", combined)
-        self.assertIn("v0.12.16", combined)
+        self.assertIn("v0.13.0", combined)
         self.assertIn("historical baseline", combined)
         self.assertIn("历史基线", combined)
         self.assertIn("https://github.com/github/spec-kit", combined)

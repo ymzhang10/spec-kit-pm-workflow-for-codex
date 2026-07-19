@@ -15,10 +15,32 @@ import tempfile
 from typing import Any, Iterable
 
 
-SCHEMA_VERSION = 1
-SPEC_KIT_VERSION = "0.12.16"
-SOURCE_COMMIT = "7cd8953696ac0b31cadafda9e0da059192674c60"
-EXPECTED_BUNDLE_DIGEST = "sha256:080ff703ad4e20ae200432a288d94becfc4e037c7d1fb66f99aa8b61c5635a74"
+RESULT_SCHEMA_VERSION = 1
+MANIFEST_SCHEMA_VERSION = 2
+SPEC_KIT_VERSION = "0.13.0"
+SOURCE_REPOSITORY = "https://github.com/github/spec-kit"
+SOURCE_TAG = "v0.13.0"
+SOURCE_TAG_OBJECT = "7c95192e6b1a164f5294cc9f2e3851b28d3ba171"
+SOURCE_COMMIT = "9a30db484b0876cb7e5a391cf735d59bd968e985"
+GENERATED_PILOT_COMMIT = "46b0234b0b62950fd898341021719babbfff01f1"
+EXPECTED_AGENTS_TREE = "8fc7befbbfe8b661af58a1c18c62cceec67511bc"
+EXPECTED_SPECIFY_TREE = "e8b868e51cc9823bbbea597e6faf37249d8526a5"
+EXPECTED_MODE_CONTRACT = "git-storage-and-runtime-install-v1"
+EXPECTED_GENERATION_COMMAND = [
+    "uvx",
+    "--from",
+    ".",
+    "specify",
+    "init",
+    "--here",
+    "--integration",
+    "codex",
+    "--integration-options=--skills",
+    "--script",
+    "sh",
+    "--ignore-agent-tools",
+]
+EXPECTED_BUNDLE_DIGEST = "sha256:f7dbd5e2fe5f16781d2fd9a8cb4d9dbd64fec19af9c02e939f6240020c0e61c1"
 EXPECTED_LICENSE_SHA256 = "2510b446bc1f0cf9702453075d20cd88631e20e5642658edb7325d9c1eb534f7"
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 BUNDLE_ROOT = SKILL_ROOT / "assets" / f"spec-kit-{SPEC_KIT_VERSION}"
@@ -128,10 +150,18 @@ def validate_bundle() -> tuple[dict[str, Any], list[dict[str, Any]]]:
         ) from exc
 
     expected_metadata = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": MANIFEST_SCHEMA_VERSION,
         "name": "github/spec-kit",
         "version": SPEC_KIT_VERSION,
+        "source_repository": SOURCE_REPOSITORY,
+        "source_tag": SOURCE_TAG,
+        "source_tag_object": SOURCE_TAG_OBJECT,
         "source_commit": SOURCE_COMMIT,
+        "generated_pilot_commit": GENERATED_PILOT_COMMIT,
+        "generation_command": EXPECTED_GENERATION_COMMAND,
+        "agents_tree": EXPECTED_AGENTS_TREE,
+        "specify_tree": EXPECTED_SPECIFY_TREE,
+        "mode_contract": EXPECTED_MODE_CONTRACT,
     }
     for key, expected in expected_metadata.items():
         if manifest.get(key) != expected:
@@ -175,11 +205,14 @@ def validate_bundle() -> tuple[dict[str, Any], list[dict[str, Any]]]:
         paths.add(normalized_path)
 
         mode_value = raw_entry.get("mode")
+        install_mode_value = raw_entry.get("install_mode")
         size_value = raw_entry.get("size")
         hash_value = raw_entry.get("sha256")
         if (
             not isinstance(mode_value, str)
             or mode_value not in {"0644", "0755"}
+            or not isinstance(install_mode_value, str)
+            or install_mode_value not in {"0600", "0644", "0755"}
             or not isinstance(size_value, int)
             or size_value < 0
             or not isinstance(hash_value, str)
@@ -207,11 +240,14 @@ def validate_bundle() -> tuple[dict[str, Any], list[dict[str, Any]]]:
         normalized_entry = {
             "path": normalized_path,
             "mode": mode_value,
+            "install_mode": install_mode_value,
             "size": size_value,
             "sha256": hash_value,
         }
         normalized.append(normalized_entry)
-        digest_lines.append(f"{mode_value} {hash_value} {normalized_path}\n")
+        digest_lines.append(
+            f"{mode_value} {install_mode_value} {hash_value} {normalized_path}\n"
+        )
 
     actual_paths: set[str] = set()
     if not PROJECT_ASSETS.is_dir():
@@ -456,7 +492,7 @@ def result_template(
 ) -> dict[str, Any]:
     metadata = manifest or {}
     return {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": RESULT_SCHEMA_VERSION,
         "status": "blocked",
         "route": "blocked",
         "action": "none",
@@ -606,7 +642,7 @@ def copy_bundle_to_stage(stage_root: Path, entries: list[dict[str, Any]]) -> Non
         target = stage_root.joinpath(*relative.parts)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target, follow_symlinks=False)
-        target.chmod(int(entry["mode"], 8))
+        target.chmod(int(entry["install_mode"], 8))
 
 
 def verify_tree(root: Path, entries: list[dict[str, Any]]) -> None:
@@ -617,7 +653,7 @@ def verify_tree(root: Path, entries: list[dict[str, Any]]) -> None:
                 "write_failed", errors=[f"installed_asset_missing:{entry['path']}"]
             )
         if (
-            stat.S_IMODE(path.stat().st_mode) != int(entry["mode"], 8)
+            stat.S_IMODE(path.stat().st_mode) != int(entry["install_mode"], 8)
             or path.stat().st_size != entry["size"]
             or sha256_file(path) != entry["sha256"]
         ):

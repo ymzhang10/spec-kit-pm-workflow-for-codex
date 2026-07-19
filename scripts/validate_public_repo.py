@@ -33,11 +33,11 @@ REQUIRED_PATHS = (
     "scripts/install.sh",
     "skills/pm-workflow-modes/SKILL.md",
     "skills/spec-kit-router/SKILL.md",
-    "skills/spec-kit-router/assets/spec-kit-0.12.16/LICENSE",
-    "skills/spec-kit-router/assets/spec-kit-0.12.16/manifest.json",
+    "skills/spec-kit-router/assets/spec-kit-0.13.0/LICENSE",
+    "skills/spec-kit-router/assets/spec-kit-0.13.0/manifest.json",
 )
 EXECUTABLE_PATHS = tuple(
-    "skills/spec-kit-router/assets/spec-kit-0.12.16/project/.specify/scripts/bash/"
+    "skills/spec-kit-router/assets/spec-kit-0.13.0/project/.specify/scripts/bash/"
     + name
     for name in (
         "check-prerequisites.sh",
