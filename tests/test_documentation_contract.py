@@ -24,6 +24,10 @@ class DocumentationContractTests(unittest.TestCase):
             self.assertIn("docs/ROUTING.md", text)
         self.assertIn("docs/COMPARISON.md", english)
         self.assertIn("independent community", english.lower())
+        self.assertIn("## Why you might need it", english)
+        self.assertIn("## What it can do", english)
+        self.assertIn("**In one sentence:", english)
+        self.assertGreaterEqual(english.count("?"), 4)
         for label in (
             "Core scope",
             "Best fit",
@@ -36,6 +40,10 @@ class DocumentationContractTests(unittest.TestCase):
         self.assertIn("独立社区", chinese)
         self.assertIn("面向 Codex 的 Spec Kit × PM 混合工作流", chinese)
         self.assertIn("需要深度规格时自动进入 Spec Kit，不需要时保持轻量", chinese)
+        self.assertIn("## 为什么需要它", chinese)
+        self.assertIn("## 它能做什么", chinese)
+        self.assertIn("**一句话：", chinese)
+        self.assertGreaterEqual(chinese.count("？"), 4)
         for label in ("核心范围", "最适场景", "主要优势", "主要代价", "自动化边界"):
             self.assertIn(label, chinese)
 

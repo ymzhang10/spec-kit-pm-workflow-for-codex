@@ -4,31 +4,68 @@
 
 [中文说明](README.zh.md)
 
-An independent community workflow for Codex that combines PM-style task routing and product governance with conditional, safety-gated execution of native GitHub Spec Kit. It is not affiliated with or endorsed by GitHub or OpenAI.
+**In one sentence: it helps Codex decide whether to act now, research first, or clarify the requirements—and sends only complex projects into native Spec Kit.**
+
+This independent community workflow combines the flexible judgment of PM Workflow with the complete specification process of GitHub Spec Kit. Small tasks stay direct. Complex projects stop guessing and make the requirements, plan, tasks, and acceptance criteria explicit. It is not affiliated with or endorsed by GitHub or OpenAI.
 
 Community release: **v0.1.0**. Pinned upstream execution engine: **GitHub Spec Kit v0.13.0**. These are independent version lines.
 
-## Why this hybrid exists
+## Why you might need it
 
-Spec Kit is strongest at connecting durable specification artifacts. PM Workflow Modes is strongest at deciding which kind of work is being requested and how much governance it needs. This repository combines those layers instead of forcing every task into one workflow.
+Have you ever asked Codex for a one-line copy change or a clear bug fix, only to watch it produce a large plan before making the actual change?
+
+Have you ever started a complex project with Codex, then discovered halfway through that the goal, users, permissions, workflow, or definition of done was still unclear?
+
+Have you installed Spec Kit but still needed to remind Codex to use it for every suitable project?
+
+Do you want Codex to choose the right process automatically, but worry that it might force every task through a heavy workflow or disturb the rules of an older project?
+
+These problems come from the same tradeoff: **Spec Kit is too heavy for every small task, but complex projects are more likely to drift and require rework without a durable specification process.**
+
+This project adds a decision layer between those extremes. Small tasks proceed directly, research starts by checking facts, and only complex construction work enters Spec Kit. If a project is only partly configured, mixes two specification systems, or needs new authorization, the workflow stops and explains the problem instead of guessing.
+
+Once global routing is enabled, you do not need to request Spec Kit every time, and a small change does not inherit a full project workflow.
+
+## What it can do
+
+**In one sentence: it chooses an appropriate way of working first, then connects requirements, planning, tasks, implementation, and acceptance for complex projects.**
+
+- **Keep simple work simple:** make a copy change, fix a clear issue, or run an operation without creating a full specification package first.
+- **Research before concluding:** gather sources, separate observed facts from judgment, and then write the report.
+- **Clarify complex new projects before implementation:** prepare the pinned native Spec Kit assets and preserve project rules, requirements, plans, tasks, and completion criteria.
+- **Continue existing projects:** resume a complete Spec Kit project at its first unfinished stage, while respecting an older project's existing specification authority.
+- **Stop when the project state is unclear:** do not silently fill in, overwrite, or migrate a partial or mixed setup.
+- **Keep authorization boundaries:** routing does not grant permission to install, authenticate, pay, publish, deploy, handle sensitive data, or perform other external writes.
+
+## See it in everyday examples
+
+| What you want to do | What the workflow does |
+|---|---|
+| Change one sentence or fix a clear bug | Inspect, change, and verify directly without starting the full Spec Kit flow |
+| Research a project or compare options | Check sources, separate facts from judgment, and produce a report |
+| Build a new product, multiple modules, or an important workflow | Clarify project rules and requirements before planning, task breakdown, and implementation |
+| Continue a complete Spec Kit project | Preserve existing files and resume at the first unfinished stage |
+| Work in a project with a partial setup or two mixed specification systems | Stop and explain the conflict before anything becomes harder to recover |
 
 ## Comparison at a glance
 
 | Dimension | GitHub Spec Kit | PM Workflow Modes | Hybrid responsibility |
 |---|---|---|---|
-| Core scope | Specification-driven software and product construction | Operation, product, and research tasks | Select the task route first, then the required specification depth |
-| Best fit | Substantial, multi-module Mode B work | Mode A, Mode C, small Mode B, and initial product governance | Send substantial fresh/native Mode B to native Spec Kit; preserve legacy authority |
-| Main strengths | Standardized, portable, explicit stages, and executable specifications | Real execution, honest status, privacy, backup, and impact/state/acceptance governance | Keep local safeguards around a native specification-driven development lifecycle |
-| Main costs | Heavy for small fixes, operations, and research-only tasks | Less lifecycle depth and ecosystem portability for deep specifications | Adds routing, pinned-version, documentation, and two-skill test maintenance |
-| Automation boundary | Native staged workflow | Semantic task classification and authorization safeguards | Conditional automation retains clarification, approval, and external-write gates |
+| Core scope | Preserve a checkable set of requirements, plans, and tasks for complex projects | Decide whether the task is an operation, construction work, or research, and how much process it needs | Choose the working method first, then decide whether Spec Kit is useful |
+| Best fit | New systems, multi-module products, and important workflow construction | Daily operations, research, small changes, and early project framing | Use native Spec Kit for complex new or complete Spec Kit projects; preserve older specifications |
+| Main strengths | Consistent stages and traceable requirements, plans, and tasks | Keeps small work light while protecting real execution, privacy, backup, and authorization | Gives complex projects more structure without losing day-to-day flexibility |
+| Main costs | Too heavy for small fixes, routine operations, and research-only work | On its own, provides less uniform lifecycle structure for large specifications | Adds routing, pinned-version, documentation, and two-skill test maintenance |
+| Automation boundary | Provides staged work from project rules and requirements through implementation | Classifies the task and keeps user-confirmation boundaries | Selects the process automatically without removing clarification, approval, or external-write gates |
 
 For the full evidence-labeled, multidimensional assessment, see [Comparison](docs/COMPARISON.md).
 
-## How the two layers work
+## How it works (advanced)
 
-`pm-workflow-modes` is the outer task control plane. It classifies Mode A operations, Mode B product/process construction, and Mode C research, then frames impact and acceptance at the appropriate depth. Only substantial Mode B work passes to `spec-kit-router`, the inner project-state gate. The router bootstraps or resumes the pinned native Spec Kit execution engine when safe, preserves a legacy authority, or returns `blocked` for ambiguous states.
+Think of the workflow as two gates. The first, `pm-workflow-modes`, asks: “Is this an operation, product/process construction, or research? How large and risky is it?” Only complex construction work reaches the second gate, `spec-kit-router`.
 
-This is conditional automatic routing: users do not need to remember to request Spec Kit for substantial Mode B work, but the workflow still pauses for material ambiguity, required approval, or new authority.
+The second gate checks whether the project is ready for Spec Kit. A new project receives the pinned specification templates, a complete Spec Kit project resumes its existing flow, and a project with older specifications keeps that authority. A partial setup, two mixed specification systems, or an unclear state returns `blocked` before files are changed.
+
+Later sections call operations Mode A, construction work Mode B, and research Mode C. “Automatic” only means choosing the process conditionally: users do not need to remember to request Spec Kit for complex Mode B work, but the workflow still pauses for material ambiguity, required approval, or new authority.
 
 ## Quick decision table
 
