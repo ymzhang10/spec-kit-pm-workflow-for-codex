@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "examples" / "acceptance-prompts" / "README.md"
 REPORT = ROOT / "docs" / "verification" / "INITIAL_VALIDATION.md"
-SOURCE_COMMIT = "60c01d23e7fe9111ced0e27c14aeebe048a7a03a"
+SOURCE_COMMIT = "e7e6e3ca08ed016cc740f33a2f87b836fc85153f"
 CASES = (
     "Major fresh Mode B",
     "Small Mode B",
