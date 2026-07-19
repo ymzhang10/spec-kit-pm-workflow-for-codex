@@ -111,7 +111,7 @@ class ComparisonContractTests(unittest.TestCase):
         self.assertIn("historical baseline", combined)
         self.assertIn("历史基线", combined)
         self.assertIn("https://github.com/github/spec-kit", combined)
-        self.assertIn("Verified on: 2026-07-17", combined)
+        self.assertIn("Verified on: 2026-07-19", combined)
 
     def test_adr_records_decision_alternatives_and_consequences(self) -> None:
         adr = self.read("docs/decisions/0001-adopt-hybrid-workflow.md")
